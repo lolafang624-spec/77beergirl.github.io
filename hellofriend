@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Message Wall · Anonymous or Named</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f4fa 0%, #e6ecf5 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+            padding: 16px;
+        }
+
+        .wall-card {
+            max-width: 780px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 42px;
+            box-shadow: 0 25px 45px -12px rgba(0, 20, 40, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.7);
+            padding: 28px 26px;
+            border: 1px solid rgba(255,255,255,0.5);
+            transition: all 0.2s ease;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+        }
+
+        .qr-symbol {
+            background: #1e2b3c;
+            color: white;
+            width: 56px;
+            height: 56px;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 10px 14px -8px rgba(0,0,0,0.2);
+        }
+
+        .title h1 {
+            font-size: 1.9rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            background: linear-gradient(155deg, #13294b, #2b4c7c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.2;
+        }
+
+        .title p {
+            color: #3c4f6e;
+            font-weight: 400;
+            font-size: 0.95rem;
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .badge {
+            background: #d4e0f0;
+            color: #1f3a5f;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        /* message list area */
+        .message-feed {
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 32px;
+            padding: 20px 18px;
+            margin-bottom: 28px;
+            border: 1px solid rgba(255,255,255,0.9);
+            box-shadow: inset 0 1px 4px rgba(0,0,0,0.02), 0 4px 12px rgba(0, 20, 40, 0.08);
+            max-height: 380px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #b6c8e0 #eef3fc;
+        }
+
+        .message-feed::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .message-feed::-webkit-scrollbar-track {
+            background: #eef3fc;
+            border-radius: 20px;
+        }
+
+        .message-feed::-webkit-scrollbar-thumb {
+            background: #b6c8e0;
+            border-radius: 20px;
+        }
+
+        .empty-feed {
+            text-align: center;
+            padding: 40px 20px;
+            color: #5b6f8c;
+            font-style: italic;
+            background: rgba(255,255,240,0.4);
+            border-radius: 28px;
+            backdrop-filter: blur(4px);
+            font-size: 1.05rem;
+        }
+
+        .message-item {
+            background: white;
+            border-radius: 24px;
+            padding: 18px 20px;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 12px rgba(27, 45, 70, 0.05);
+            border: 1px solid rgba(255,255,255,0.8);
+            transition: transform 0.15s;
+            word-break: break-word;
+        }
+
+        .message-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .author {
+            font-weight: 650;
+            font-size: 1.04rem;
+            background: #ecf2fc;
+            padding: 4px 14px;
+            border-radius: 40px;
+            color: #1d3d6d;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .anonymous-badge {
+            opacity: 0.75;
+            font-weight: 400;
+            background: #dae2ed;
+            color: #374f71;
+        }
+
+        .time {
+            font-size: 0.7rem;
+            color: #5b7397;
+            background: #e9eef7;
+            padding: 3px 10px;
+            border-radius: 30px;
+        }
+
+        .message-content {
+            font-size: 1.05rem;
+            line-height: 1.5;
+            color: #1f2c40;
+            padding-left: 6px;
+            margin-top: 6px;
+            white-space: pre-wrap;
+        }
+
+        /* form section */
+        .reply-section {
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 32px;
+            padding: 22px 22px 18px;
+            border: 1px solid rgba(255,255,255,0.8);
+            box-shadow: 0 8px 22px -10px rgba(21, 40, 68, 0.2);
+        }
+
+        .form-row {
+            margin-bottom: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .name-input-area {
+            flex: 2;
+            min-width: 200px;
+            display: flex;
+            align-items: center;
+            background: white;
+            border-radius: 60px;
+            border: 1px solid #cbd6e8;
+            transition: 0.15s;
+            padding: 2px 4px 2px 18px;
+        }
+        .name-input-area:focus-within {
+            border-color: #4f7eb3;
+            box-shadow: 0 0 0 3px rgba(65, 120, 190, 0.15);
+        }
+
+        .name-input-area i {
+            color: #6a7f9e;
+            font-size: 1rem;
+            margin-right: 6px;
+        }
+
+        .name-input-area input {
+            border: none;
+            padding: 14px 8px 14px 0;
+            font-size: 0.98rem;
+            width: 100%;
+            background: transparent;
+            outline: none;
+            color: #1f2e46;
+        }
+
+        .name-input-area input::placeholder {
+            color: #95aac9;
+            font-weight: 300;
+        }
+
+        .anonymous-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #eef3fb;
+            padding: 5px 16px 5px 12px;
+            border-radius: 40px;
+            font-weight: 500;
+            color: #1b3a62;
+            border: 1px solid #bfd2ea;
+            cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+        }
+
+        .anonymous-toggle input {
+            width: 18px;
+            height: 18px;
+            accent-color: #2a5c9a;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        .textarea-wrapper {
+            background: white;
+            border-radius: 30px;
+            border: 1px solid #cbd6e8;
+            padding: 6px 20px;
+            transition: 0.15s;
+            margin-bottom: 18px;
+        }
+        .textarea-wrapper:focus-within {
+            border-color: #4f7eb3;
+            box-shadow: 0 0 0 3px rgba(65, 120, 190, 0.15);
+        }
+
+        textarea {
+            width: 100%;
+            border: none;
+            padding: 14px 0;
+            font-size: 1rem;
+            resize: vertical;
+            min-height: 85px;
+            background: transparent;
+            outline: none;
+            font-family: inherit;
+            color: #1f2e46;
+        }
+
+        textarea::placeholder {
+            color: #a3b6d1;
+            font-size: 0.98rem;
+        }
+
+        .button-group {
+            display: flex;
+            justify-content: flex-end;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .clear-btn {
+            background: transparent;
+            border: 1.5px solid #a2b8d3;
+            color: #36577e;
+            padding: 12px 22px;
+            border-radius: 50px;
+            font-weight: 550;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .clear-btn:hover {
+            background: #dde5f0;
+            border-color: #7c98bb;
+        }
+
+        .post-btn {
+            background: #1f3a5f;
+            border: none;
+            color: white;
+            padding: 12px 34px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1.05rem;
+            box-shadow: 0 10px 18px -8px #1f3a5f80;
+            cursor: pointer;
+            transition: 0.12s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid #ffffff40;
+        }
+        .post-btn:hover {
+            background: #2b4c78;
+            transform: scale(1.01);
+            box-shadow: 0 14px 22px -8px #1a3455;
+        }
+
+        .post-btn:active {
+            transform: scale(0.98);
+        }
+
+        .footer-note {
+            margin-top: 18px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #58749b;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .fake-qr {
+            background: #e4ebf5;
+            border-radius: 14px;
+            padding: 6px 14px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #1f3f68;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px dashed #778fa9;
+        }
+
+        i.emoji-icon {
+            font-style: normal;
+        }
+    </style>
+</head>
+<body>
+    <div class="wall-card">
+        <div class="header">
+            <div class="qr-symbol">
+                <span>📷</span>
+            </div>
+            <div class="title">
+                <h1>Message Wall · Scan & Comment</h1>
+                <p>
+                    <span class="badge">visible to everyone</span>
+                    <span class="fake-qr">
+                        <span>⬇️ scan this code to visit</span> 
+                        <span style="font-family: monospace;">(simulated QR)</span>
+                    </span>
+                </p>
+            </div>
+        </div>
+
+        <!-- message feed -->
+        <div class="message-feed" id="messageFeed">
+            <!-- messages dynamically inserted -->
+        </div>
+
+        <!-- form -->
+        <div class="reply-section">
+            <div class="form-row">
+                <div class="name-input-area">
+                    <i>✏️</i>
+                    <input type="text" id="userName" placeholder="Your name (leave empty = anonymous)" autocomplete="off">
+                </div>
+                <label class="anonymous-toggle">
+                    <input type="checkbox" id="anonymousCheckbox">
+                    <span>strictly anonymous</span>
+                </label>
+            </div>
+
+            <div class="textarea-wrapper">
+                <textarea id="messageInput" placeholder="Write something… everyone scanning the QR will see it."></textarea>
+            </div>
+
+            <div class="button-group">
+                <button class="clear-btn" id="clearBtn">clear form</button>
+                <button class="post-btn" id="postBtn">
+                    <span>📬</span> post message
+                </button>
+            </div>
+            <div class="footer-note">
+                <span>🔒 anonymous mode : no name recorded</span>
+                <span>👁️ live · visible to all</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ---------- storage ---------- 
+            const STORAGE_KEY = 'qr_guest_messages_en';
+
+            // default sample messages (in English)
+            const defaultMessages = [
+                {
+                    id: '1',
+                    author: 'Traveler Alex',
+                    content: 'The scenery here is amazing! Any recommended spots?',
+                    timestamp: Date.now() - 86400000 * 2, // 2 days ago
+                },
+                {
+                    id: '2',
+                    author: 'Anonymous',
+                    content: 'Came here yesterday, the sunset was stunning 🌇',
+                    timestamp: Date.now() - 3600000 * 5,
+                },
+                {
+                    id: '3',
+                    author: 'Cafe Owner',
+                    content: 'Feel free to visit my little coffee shop, just 50m from the exit.',
+                    timestamp: Date.now() - 7200000,
+                }
+            ];
+
+            function loadMessages() {
+                try {
+                    const stored = localStorage.getItem(STORAGE_KEY);
+                    if (stored) {
+                        return JSON.parse(stored);
+                    } else {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultMessages));
+                        return defaultMessages;
+                    }
+                } catch (e) {
+                    console.warn('reading storage failed', e);
+                    return defaultMessages;
+                }
+            }
+
+            function saveMessages(messages) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+            }
+
+            const feedEl = document.getElementById('messageFeed');
+            function renderMessages() {
+                const messages = loadMessages();
+
+                if (!messages || messages.length === 0) {
+                    feedEl.innerHTML = `<div class="empty-feed">✨ No messages yet — be the first to leave a note ✨</div>`;
+                    return;
+                }
+
+                const sorted = [...messages].sort((a, b) => b.timestamp - a.timestamp);
+
+                let htmlString = '';
+                sorted.forEach(msg => {
+                    const date = new Date(msg.timestamp);
+                    const hours = date.getHours().toString().padStart(2,'0');
+                    const minutes = date.getMinutes().toString().padStart(2,'0');
+                    const month = date.getMonth()+1;
+                    const day = date.getDate();
+                    const timeStr = `${hours}:${minutes} · ${month}/${day}`;
+
+                    const isAnonymous = msg.author === 'Anonymous' || msg.author === '' || msg.author === 'anonymous';
+                    // for display, unify to "Anonymous" if empty or exactly 'Anonymous'
+                    let authorDisplay = (msg.author && msg.author.trim() !== '') ? msg.author : 'Anonymous';
+                    // but if author is literally 'anonymous' (lowercase) we still show as 'Anonymous'
+                    if (authorDisplay.toLowerCase() === 'anonymous') authorDisplay = 'Anonymous';
+                    const authorClass = isAnonymous ? 'anonymous-badge' : '';
+
+                    htmlString += `
+                        <div class="message-item">
+                            <div class="message-header">
+                                <span class="author ${authorClass}">
+                                    ${isAnonymous ? '🕶️' : '👤'} ${escapeHtml(authorDisplay)}
+                                </span>
+                                <span class="time">${escapeHtml(timeStr)}</span>
+                            </div>
+                            <div class="message-content">${escapeHtml(msg.content)}</div>
+                        </div>
+                    `;
+                });
+
+                feedEl.innerHTML = htmlString;
+            }
+
+            function escapeHtml(unsafe) {
+                if (!unsafe) return unsafe;
+                return unsafe
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            }
+
+            function postMessage() {
+                const messageInput = document.getElementById('messageInput');
+                const content = messageInput.value.trim();
+                if (!content) {
+                    alert('Message cannot be empty.');
+                    return;
+                }
+
+                const userNameInput = document.getElementById('userName');
+                const anonymousChecked = document.getElementById('anonymousCheckbox').checked;
+
+                let finalAuthor = userNameInput.value.trim();
+                if (anonymousChecked) {
+                    finalAuthor = 'Anonymous';
+                } else if (finalAuthor === '') {
+                    finalAuthor = 'Anonymous';
+                }
+
+                const newMessage = {
+                    id: 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                    author: finalAuthor,
+                    content: content,
+                    timestamp: Date.now(),
+                };
+
+                const messages = loadMessages();
+                messages.push(newMessage);
+                saveMessages(messages);
+                renderMessages();
+
+                // clear only the message field, keep name (optional)
+                messageInput.value = '';
+                // If anonymous is checked, we could also clear name field but it's up to user preference; we leave it.
+                // Slight UX: when anonymous checked, you might want to clear name placeholder but not actual value? we already handle in logic.
+            }
+
+            function clearForm() {
+                document.getElementById('messageInput').value = '';
+                document.getElementById('userName').value = '';
+                document.getElementById('anonymousCheckbox').checked = false;
+            }
+
+            function setupAnonymousToggle() {
+                const checkbox = document.getElementById('anonymousCheckbox');
+                const nameInput = document.getElementById('userName');
+                checkbox.addEventListener('change', function(e) {
+                    if (checkbox.checked) {
+                        nameInput.placeholder = 'anonymous mode — name not needed';
+                    } else {
+                        nameInput.placeholder = 'Your name (leave empty = anonymous)';
+                    }
+                });
+            }
+
+            window.addEventListener('DOMContentLoaded', () => {
+                renderMessages();
+                setupAnonymousToggle();
+
+                document.getElementById('postBtn').addEventListener('click', postMessage);
+                document.getElementById('clearBtn').addEventListener('click', clearForm);
+
+                // optional ctrl+enter to post
+                document.getElementById('messageInput').addEventListener('keydown', (e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                        e.preventDefault();
+                        postMessage();
+                    }
+                });
+            });
+        })();
+    </script>
+    <!-- data is stored in localStorage under a separate key ('qr_guest_messages_en') to avoid mixing with Chinese version -->
+</body>
+</html>
